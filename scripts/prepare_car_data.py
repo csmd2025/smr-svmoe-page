@@ -198,11 +198,20 @@ mp = vtk_to_numpy(smesh.GetPoints().GetData())
 mq = mp.copy()
 if HALF:
     mq[:, 1] = -np.abs(mq[:, 1])
-d, si = cKDTree(spos).query(mq, k=1, workers=-1)
-print("surface map dist median %.2e p99 %.2e" % (np.median(d), np.percentile(d, 99)))
+# Smooth inverse-distance interpolation from each model's own query points (nearest-
+# neighbour painting leaves visible Voronoi patches when the surface sampling is sparse).
+def idw(src_pts, vals, k=8):
+    d, i = cKDTree(src_pts).query(mq, k=k, workers=-1)
+    h = np.maximum(np.median(d[:, 0]), 1e-4)
+    w = np.exp(-(d / (1.5 * h + d[:, :1])) ** 2); w /= w.sum(1, keepdims=True)
+    print("  surface interp: nn dist median %.2e p99 %.2e" % (np.median(d[:, 0]), np.percentile(d[:, 0], 99)))
+    return (vals[i] * w).sum(1)
+bpos_s = pos_b["surface_query_position"][0].numpy()
+cp_b_own = den(pred_b["surface_query_pressure"], ns_b, "surface_pressure")[:, 0] / Q
+g_cp = idw(spos, cp_gt); o_cp = idw(spos, cp_o); b_cp = idw(bpos_s, cp_b_own)
 write_poly(f"{OUT}/surface.vtp", smesh, {
-    "cp_gt": cp_gt[si], "cp_ours": cp_o[si], "cp_base": cp_b[si],
-    "cp_err_ours": np.abs(cp_o - cp_gt)[si], "cp_err_base": np.abs(cp_b - cp_gt)[si],
+    "cp_gt": g_cp, "cp_ours": o_cp, "cp_base": b_cp,
+    "cp_err_ours": np.abs(o_cp - g_cp), "cp_err_base": np.abs(b_cp - g_cp),
 })
 
 # ---- 3D wake: iso-surface of total-pressure coefficient on a regular grid ----
