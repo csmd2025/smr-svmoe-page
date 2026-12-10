@@ -289,7 +289,7 @@ def pick_plane(pk, P, cands):
 
 
 CAND = {
-    "side": np.round(np.arange(-0.6, 0.61, 0.1), 2),
+    "side": np.array([0.0]),  # always the symmetry plane (y = 0)
     "top": z0 + np.array([0.05, 0.1, 0.15, 0.2, 0.25, 0.35, 0.5, 0.7]),
     "wake": x1 + np.array([0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0]),
 }

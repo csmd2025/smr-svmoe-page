@@ -165,7 +165,7 @@
     document.getElementById('car-slice-gt').src = `${B}slices/${p}_${f}_gt.jpg`;
     document.getElementById('car-slice-ours').src = `${B}slices/${p}_${f}_ours.jpg`;
     document.getElementById('car-slice-base').src = `${B}slices/${p}_${f}_base.jpg`;
-    document.getElementById('car-plane-label').textContent = meta.planes[p].label.split('  —  ')[0];
+    document.getElementById('car-plane-label').textContent = meta.planes[p].label.split('  —  ')[0].replace('y = +0.00 m', 'y = 0 (centerline)');
     const st = meta.planes[p].fields[f];
     const red = 100 * (st.mean_err_base - st.mean_err_ours) / st.mean_err_base;
     document.getElementById('car-slice-stats').innerHTML =

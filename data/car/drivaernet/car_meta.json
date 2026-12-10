@@ -2,11 +2,11 @@
  "planes3d": {
   "eclim": [
    0.0,
-   10.994445258544532
+   11.452453012032256
   ],
   "err": {
-   "base": 2.241851073000552,
-   "ours": 1.888543750607863
+   "base": 2.2973477609117987,
+   "ours": 1.9427670940315962
   }
  },
  "run": 3125,
@@ -84,30 +84,30 @@
  "wake_iso_cpt": 0.0,
  "planes": {
   "side": {
-   "label": "Side \u00b7 y = -0.20 m  \u2014  ours vs baseline velocity error -27.3% on this plane",
-   "val": -0.2,
-   "n_points": 44931,
+   "label": "Side \u00b7 y = +0.00 m  \u2014  ours vs baseline velocity error -14.2% on this plane",
+   "val": 0.0,
+   "n_points": 43014,
    "aspect": 0.2711217999458313,
    "fields": {
     "u": {
      "eclim": [
       0.0,
-      7.5700407690534615
+      11.555069342526783
      ],
-     "dclim": 2.802586158529434,
-     "ours_better_frac": 0.7095822842016916,
-     "mean_err_base": 1.6258298385436483,
-     "mean_err_ours": 1.263752329614839
+     "dclim": 3.9222576703148713,
+     "ours_better_frac": 0.6673251985279876,
+     "mean_err_base": 1.9615433077386841,
+     "mean_err_ours": 1.5580162758899434
     },
     "cp": {
      "eclim": [
       0.0,
-      0.06771480632981063
+      0.07913335297717058
      ],
-     "dclim": 0.02759852711823946,
-     "ours_better_frac": 0.7715540060688231,
-     "mean_err_base": 0.017641824171853265,
-     "mean_err_ours": 0.011020738056250562
+     "dclim": 0.031097444116182173,
+     "ours_better_frac": 0.7813235199173607,
+     "mean_err_base": 0.020150380027287786,
+     "mean_err_ours": 0.011983299582185854
     }
    }
   },
