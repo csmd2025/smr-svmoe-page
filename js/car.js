@@ -1,4 +1,4 @@
-// Automotive section (DrivAerML run 201): CFD ground truth vs DA-CA + SVMoE.
+// Automotive section: CFD ground truth vs AB-UPT baseline vs DA-CA + SVMoE.
 // Independent of viewer.js (SMR). Uses a turntable orbit around the vertical
 // axis starting from a front three-quarter view — the car is a closed external
 // body, so a slow continuous turntable reads better than the SMR tip-and-spin.
@@ -23,11 +23,12 @@
     [0.60, 0.865, 0.317, 0.226], [0.80, 0.988, 0.645, 0.040], [1.00, 0.988, 1.000, 0.645],
   ];
 
-  const state = { ds: 'dml', view: 'surface', right: 'pred', plane: 'side', field: 'u' };
+  const DEFAULT_VIEW = { dml: 'planes', dnp: 'surface' }; // where ours vs baseline differs most
+  const state = { ds: 'dml', view: 'planes', right: 'err', plane: 'side', field: 'u' };
   let meta = null;
   const metas = {};
   const cache = {};
-  let vGT, vOurs;
+  let vGT, vBase, vOurs;
 
   async function fetchPoly(file) {
     const name = base() + file;
@@ -92,17 +93,24 @@
 
   async function paint(v, who) {
     const surf = await fetchPoly('surface.vtp');
+    const err = who !== 'gt' && state.right === 'err';
     if (state.view === 'surface') {
       v.wake.a.setVisibility(false);
-      if (who === 'ours' && state.right === 'err') {
-        colorBy(v.surf, surf, 'cp_err_ours', meta.surface_eclim, INFERNO);
-      } else {
-        colorBy(v.surf, surf, who === 'gt' ? 'cp_gt' : 'cp_ours', meta.surface_clim, COOL_WARM);
-      }
+      if (err) colorBy(v.surf, surf, `cp_err_${who}`, meta.surface_eclim, INFERNO);
+      else colorBy(v.surf, surf, `cp_${who}`, meta.surface_clim, COOL_WARM);
+    } else if (state.view === 'planes') {
+      solid(v.surf, surf, [0.72, 0.74, 0.78]);
+      const pl = await fetchPoly('planes.vtp');
+      if (err) colorBy(v.wake, pl, `uerr_${who}`, meta.planes3d.eclim, INFERNO);
+      else colorBy(v.wake, pl, `u_${who}`, meta.fields.u.clim, COOL_WARM);
     } else {
       solid(v.surf, surf, [0.72, 0.74, 0.78]);
-      const wake = await fetchPoly(who === 'gt' ? 'wake_gt.vtp' : 'wake_ours.vtp');
-      colorBy(v.wake, wake, 'u_mag', meta.wake_clim, COOL_WARM);
+      if (err) {
+        // same geometry (GT wake) for both models, colored by each model's velocity error
+        colorBy(v.wake, await fetchPoly('wake_gt.vtp'), `uerr_${who}`, meta.wake_eclim, INFERNO);
+      } else {
+        colorBy(v.wake, await fetchPoly(`wake_${who}.vtp`), 'u_mag', meta.wake_clim, COOL_WARM);
+      }
     }
     v.rw.render();
   }
@@ -125,14 +133,27 @@
   function renderBars() {
     const cb = document.getElementById('car-colorbar');
     let html;
+    const err = state.right === 'err';
+    let stats;
     if (state.view === 'surface') {
-      html = bar(meta.surface_clim, `Surface pressure coefficient Cp${meta.pressure_scale > 1 ? ' (p / p_stagnation)' : ''} — ground truth & ours`, COOL_WARM);
-      if (state.right === 'err') html += bar(meta.surface_eclim, '|ΔCp| error of ours (right panel)', INFERNO);
+      html = bar(meta.surface_clim, `Surface pressure coefficient Cp${meta.pressure_scale > 1 ? ' (p / p_stagnation)' : ''}${err ? ' — ground truth' : ''}`, COOL_WARM);
+      if (err) html += bar(meta.surface_eclim, '|ΔCp| error — same scale for baseline & ours', INFERNO);
+      const m = meta.metrics.surface_cp_rel_l2;
+      stats = `Surface pressure relative L2 error: baseline ${(100 * m.base).toFixed(2)}% → ours <b>${(100 * m.ours).toFixed(2)}%</b> (<b>−${(100 * (m.base - m.ours) / m.base).toFixed(1)}%</b>)`;
+    } else if (state.view === 'planes') {
+      html = bar(meta.fields.u.clim, `|U| velocity magnitude [m/s] on the side, top and wake planes${err ? ' — ground truth' : ''}`, COOL_WARM);
+      if (err) html += bar(meta.planes3d.eclim, '|ΔU| [m/s] velocity error — same scale for baseline & ours', INFERNO);
+      const w = meta.planes3d.err;
+      stats = `Mean velocity error on these planes: baseline ${w.base.toFixed(2)} m/s → ours <b>${w.ours.toFixed(2)} m/s</b> (<b>−${(100 * (w.base - w.ours) / w.base).toFixed(1)}%</b>)`;
     } else {
-      html = bar(meta.wake_clim, `|U| [m/s] on the wake iso-surface (total-pressure coefficient Cp,t = ${meta.wake_iso_cpt}; U∞ ≈ ${meta.u_inf.toFixed(1)} m/s)`, COOL_WARM);
+      html = bar(meta.wake_clim, `|U| [m/s] on the wake iso-surface (total-pressure coefficient Cp,t = ${meta.wake_iso_cpt}; U∞ ≈ ${meta.u_inf.toFixed(1)} m/s)${err ? ' — ground truth' : ''}`, COOL_WARM);
+      if (err) html += bar(meta.wake_eclim, '|ΔU| [m/s] velocity error on the ground-truth wake surface — same scale for baseline & ours', INFERNO);
+      const w = meta.wake_err;
+      stats = `Mean velocity error on the wake surface: baseline ${w.base.toFixed(2)} m/s → ours <b>${w.ours.toFixed(2)} m/s</b> (<b>−${(100 * (w.base - w.ours) / w.base).toFixed(1)}%</b>)`;
     }
-    cb.classList.toggle('cb-two', state.view === 'surface' && state.right === 'err');
+    cb.classList.toggle('cb-two', err);
     cb.innerHTML = html;
+    document.getElementById('car-3d-stats').innerHTML = stats;
     const fd = meta.fields[state.field];
     const pe = meta.planes[state.plane].fields[state.field];
     document.getElementById('car-slice-colorbars').innerHTML =
@@ -159,11 +180,11 @@
 
   // ---- camera: front 3/4 start + turntable around world Z ----
   function frontThreeQuarter(v) {
-    v.renderer.resetCamera();
+    v.renderer.resetCamera(v.surf.a.getBounds()); // frame the car, not the (larger) flow planes
     const cam = v.renderer.getActiveCamera();
     const fp = cam.getFocalPoint();
     const pos = cam.getPosition();
-    const d = Math.hypot(pos[0] - fp[0], pos[1] - fp[1], pos[2] - fp[2]) * 0.8;
+    const d = Math.hypot(pos[0] - fp[0], pos[1] - fp[1], pos[2] - fp[2]) * (state.view === 'surface' ? 0.95 : 1.1);
     const dir = [-0.62, -0.68, 0.39]; // car nose points to -x
     const n = Math.hypot(...dir);
     cam.setPosition(fp[0] + d * dir[0] / n, fp[1] + d * dir[1] / n, fp[2] + d * dir[2] / n);
@@ -171,19 +192,22 @@
     v.renderer.resetCameraClippingRange();
   }
 
-  function link(a, b) {
+  function link(...vs) {
     let busy = false;
-    const sync = (src, dst) => {
+    const sync = (src) => {
       if (busy) return;
       busy = true;
-      const s = src.renderer.getActiveCamera(), c = dst.renderer.getActiveCamera();
-      c.setPosition(...s.getPosition()); c.setFocalPoint(...s.getFocalPoint());
-      c.setViewUp(...s.getViewUp()); c.setViewAngle(s.getViewAngle());
-      dst.renderer.resetCameraClippingRange(); dst.rw.render();
+      const s = src.renderer.getActiveCamera();
+      vs.forEach((dst) => {
+        if (dst === src) return;
+        const c = dst.renderer.getActiveCamera();
+        c.setPosition(...s.getPosition()); c.setFocalPoint(...s.getFocalPoint());
+        c.setViewUp(...s.getViewUp()); c.setViewAngle(s.getViewAngle());
+        dst.renderer.resetCameraClippingRange(); dst.rw.render();
+      });
       busy = false;
     };
-    a.renderer.getActiveCamera().onModified(() => sync(a, b));
-    b.renderer.getActiveCamera().onModified(() => sync(b, a));
+    vs.forEach((v) => v.renderer.getActiveCamera().onModified(() => sync(v)));
   }
 
   let lastUser = -1e9;
@@ -205,7 +229,7 @@
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-    [vGT, vOurs].forEach((v) => {
+    [vGT, vBase, vOurs].forEach((v) => {
       ['pointerdown', 'wheel', 'pointermove'].forEach((ev) =>
         v.container.addEventListener(ev, (e) => {
           if (ev !== 'pointermove' || e.buttons) lastUser = performance.now();
@@ -229,14 +253,7 @@
   }
 
   async function refresh3D() {
-    const errBtn = document.querySelector('#carRightBtns [data-right="err"]');
-    if (state.view === 'wake' && state.right === 'err') {
-      state.right = 'pred';
-      document.querySelectorAll('#carRightBtns button').forEach((b) =>
-        b.classList.toggle('active', b.dataset.right === 'pred'));
-    }
-    errBtn.disabled = state.view === 'wake';
-    await Promise.all([paint(vGT, 'gt'), paint(vOurs, 'ours')]);
+    await Promise.all([paint(vGT, 'gt'), paint(vBase, 'base'), paint(vOurs, 'ours')]);
     renderBars();
   }
 
@@ -266,7 +283,14 @@
     document.getElementById('car-thesis-cap').textContent = FIG[1];
   }
 
+  function setActive(groupId, key, val) {
+    state[key] = val;
+    document.querySelectorAll(`#${groupId} button`).forEach((b) => b.classList.toggle('active', b.dataset[key] === val));
+  }
+
   async function switchDataset() {
+    setActive('carViewBtns', 'view', DEFAULT_VIEW[state.ds]);
+    setActive('carRightBtns', 'right', 'err');
     await loadMeta();
     fillMetrics();
     renderSlices();
@@ -277,16 +301,13 @@
 
   window.addEventListener('DOMContentLoaded', async () => {
     if (typeof vtk === 'undefined' || !document.getElementById('car-viewer-gt')) return;
-    const qv = (location.search.match(/[?&]view=(surface|wake)/) || [])[1];
-    if (qv) {
-      state.view = qv;
-      document.querySelectorAll('#carViewBtns button').forEach((x) => x.classList.toggle('active', x.dataset.view === qv));
-    }
     const qds = (location.search.match(/[?&]ds=(dml|dnp)/) || [])[1];
-    if (qds) {
-      state.ds = qds;
-      document.querySelectorAll('#carDsBtns button').forEach((x) => x.classList.toggle('active', x.dataset.ds === qds));
-    }
+    if (qds) setActive('carDsBtns', 'ds', qds);
+    setActive('carViewBtns', 'view', DEFAULT_VIEW[state.ds]);
+    const qv = (location.search.match(/[?&]view=(surface|planes|wake)/) || [])[1];
+    if (qv) setActive('carViewBtns', 'view', qv);
+    const qr = (location.search.match(/[?&]right=(pred|err)/) || [])[1];
+    if (qr) setActive('carRightBtns', 'right', qr);
     try {
       await loadMeta();
     } catch (e) {
@@ -294,8 +315,9 @@
       return;
     }
     vGT = makeViewer('car-viewer-gt');
+    vBase = makeViewer('car-viewer-base');
     vOurs = makeViewer('car-viewer-ours');
-    link(vGT, vOurs);
+    link(vGT, vBase, vOurs);
     wire('carDsBtns', 'ds', switchDataset);
     wire('carViewBtns', 'view', refresh3D);
     wire('carRightBtns', 'right', refresh3D);
@@ -306,7 +328,7 @@
     await refresh3D();
     frontThreeQuarter(vGT);
     vGT.rw.render();
-    [vGT, vOurs].forEach((v) => v.container.classList.remove('loading'));
+    [vGT, vBase, vOurs].forEach((v) => v.container.classList.remove('loading'));
     if (!/[?&]noturn/.test(location.search)) turntable();
   });
 })();

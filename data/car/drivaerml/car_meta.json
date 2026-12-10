@@ -1,4 +1,14 @@
 {
+ "planes3d": {
+  "eclim": [
+   0.0,
+   3.5370949894924384
+  ],
+  "err": {
+   "base": 1.0171375545387857,
+   "ours": 0.8952022123982197
+  }
+ },
  "run": 222,
  "label": "DrivAerML run 222 (ID)",
  "stl": "/mnt/storage/DrivAerML/data/data/run_222/drivaer_222.stl",
@@ -63,6 +73,14 @@
   0.0,
   30.715011596679688
  ],
+ "wake_eclim": [
+  0.0,
+  10.598318099975586
+ ],
+ "wake_err": {
+  "base": 3.5413687229156494,
+  "ours": 3.6403791904449463
+ },
  "wake_iso_cpt": 0.0,
  "planes": {
   "side": {

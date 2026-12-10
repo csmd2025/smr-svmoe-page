@@ -230,7 +230,10 @@ for k in ("gt", "ours", "base"):
     um_g = (umag[k][bi][ii] * w).sum(1)
     img = vtk.vtkImageData(); img.SetDimensions(len(gx), len(gy), len(gz))
     img.SetOrigin(gx[0], gy[0], gz[0]); img.SetSpacing(H, H, H)
-    for nm, arr in (("cpt", cp_g), ("u_mag", um_g)):
+    arrs = [("cpt", cp_g), ("u_mag", um_g)]
+    if k == "gt":  # velocity-error of both models, probed onto the GT wake surface
+        arrs += [(f"uerr_{m}", (uerr[m][bi][ii] * w).sum(1)) for m in ("base", "ours")]
+    for nm, arr in arrs:
         va = numpy_to_vtk(np.ascontiguousarray(arr.reshape(GX.shape).ravel(order="F"), np.float32), deep=True)
         va.SetName(nm); img.GetPointData().AddArray(va)
     img.GetPointData().SetActiveScalars("cpt")
@@ -240,7 +243,14 @@ for k in ("gt", "ours", "base"):
     pr = vtk.vtkProbeFilter(); pr.SetInputData(dec); pr.SetSourceData(img); pr.Update()
     um = vtk_to_numpy(pr.GetOutput().GetPointData().GetArray("u_mag")).copy()
     wake_counts[k] = int(dec.GetNumberOfPolys())
-    write_poly(f"{OUT}/wake_{k}.vtp", dec, {"u_mag": um})
+    extra = {}
+    if k == "gt":
+        for m in ("base", "ours"):
+            extra[f"uerr_{m}"] = vtk_to_numpy(pr.GetOutput().GetPointData().GetArray(f"uerr_{m}")).copy()
+        WAKE_ECLIM = [0.0, float(np.percentile(extra["uerr_base"], 95))]
+        WAKE_ERR = {m: float(extra[f"uerr_{m}"].mean()) for m in ("base", "ours")}
+        print("wake err on GT iso: base %.3f ours %.3f eclim %.3f" % (WAKE_ERR["base"], WAKE_ERR["ours"], WAKE_ECLIM[1]))
+    write_poly(f"{OUT}/wake_{k}.vtp", dec, {"u_mag": um, **extra})
 
 # ---- 2D slices: interpolate onto a regular image grid ----
 L = x1 - x0
@@ -358,10 +368,41 @@ for pk, P in PLANES.items():
     slice_meta[pk] = {"label": P["label"], "val": P["val"], "n_points": int(len(m)),
                       "aspect": (vb - va) / (ub - ua), "fields": plane_e}
 
+# ---- 3D flow planes: the three selected slice planes placed around the car ----
+app = vtk.vtkAppendPolyData()
+pl_arrs = {k: [] for k in ("u_gt", "u_base", "u_ours", "uerr_base", "uerr_ours")}
+for pk, P in PLANES.items():
+    a, (ui, vi) = P["axis"], P["uv"]
+    (ua, ub), (va, vb) = P["crop"]
+    m = np.where((np.abs(vpos[:, a] - P["val"]) < P["half"]) & (vpos[:, ui] > ua - 0.2) & (vpos[:, ui] < ub + 0.2)
+                 & (vpos[:, vi] > va - 0.2) & (vpos[:, vi] < vb + 0.2))[0]
+    o = np.zeros(3); o[a] = P["val"]; p1 = o.copy(); p2 = o.copy()
+    o[ui], o[vi] = ua, va; p1[ui], p1[vi] = ub, va; p2[ui], p2[vi] = ua, vb
+    nu = 360; nv = max(int(round(nu * (vb - va) / (ub - ua))), 40)
+    ps = vtk.vtkPlaneSource(); ps.SetOrigin(*o); ps.SetPoint1(*p1); ps.SetPoint2(*p2)
+    ps.SetXResolution(nu - 1); ps.SetYResolution(nv - 1); ps.Update()
+    tri = vtk.vtkTriangleFilter(); tri.SetInputData(ps.GetOutput()); tri.Update()
+    pp = vtk_to_numpy(tri.GetOutput().GetPoints().GetData())
+    dd3, ii3 = cKDTree(np.stack([vpos[m, ui], vpos[m, vi]], 1)).query(pp[:, [ui, vi]], k=6, workers=-1)
+    w3 = 1.0 / np.maximum(dd3, 1e-4) ** 2; w3 /= w3.sum(1, keepdims=True)
+    g3 = lambda vals: (vals[m][ii3] * w3).sum(1)
+    for k in ("gt", "base", "ours"):
+        pl_arrs[f"u_{k}"].append(g3(umag[k]))
+    for k in ("base", "ours"):
+        pl_arrs[f"uerr_{k}"].append(g3(uerr[k]))
+    app.AddInputData(tri.GetOutput())
+app.Update()
+pl_arrs = {k: np.concatenate(v) for k, v in pl_arrs.items()}
+write_poly(f"{OUT}/planes.vtp", app.GetOutput(), pl_arrs)
+PLANES3D = {"eclim": [0.0, float(np.percentile(pl_arrs["uerr_base"], 97))],
+            "err": {k: float(pl_arrs[f"uerr_{k}"].mean()) for k in ("base", "ours")}}
+print("3D planes:", PLANES3D)
+
 meta = {
+    "planes3d": PLANES3D,
     "run": RUN, "label": LABEL, "stl": STL, "u_inf": U_INF, "metrics": metrics, "wake_counts": wake_counts,
     "fields": {k: {"label": F["label"], "clim": list(F["clim"]), "eclim": list(F["eclim"])} for k, F in FIELDS.items()},
-    "surface_clim": [-1.2, 1.0], "surface_eclim": [0, 0.15], "pressure_scale": Q, "wake_clim": WAKE_CLIM, "wake_iso_cpt": ISO,
+    "surface_clim": [-1.2, 1.0], "surface_eclim": [0, 0.15], "pressure_scale": Q, "wake_clim": WAKE_CLIM, "wake_eclim": WAKE_ECLIM, "wake_err": WAKE_ERR, "wake_iso_cpt": ISO,
     "planes": slice_meta, "checkpoints": {"ours": ck_o, "base": ck_b},
 }
 json.dump(meta, open(f"{OUT}/car_meta.json", "w"), indent=1, default=float)

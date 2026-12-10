@@ -171,7 +171,7 @@
 <div class="section">
   <div class="eyebrow">Application · External aerodynamics</div>
   <h2>Automotive Aerodynamics — DrivAerML &amp; DrivAerNet++</h2>
-  <p class="lead">The same idea on full vehicles, CFD ground truth versus our model (<b>DA-CA + SVMoE</b> on AB-UPT): a held-out <b>DrivAerML</b> test car (in-distribution), and an out-of-distribution <b>DrivAerNet++</b> notchback evaluated by a model trained without any notchbacks. Showing: <b class="car-run"></b>. The car turns slowly on a turntable from a front three-quarter view; drag to take over, and it resumes after a few seconds. Both panels share one camera.</p>
+  <p class="lead">The same idea on full vehicles, CFD ground truth versus our model (<b>DA-CA + SVMoE</b> on AB-UPT): a held-out <b>DrivAerML</b> test car (in-distribution), and an out-of-distribution <b>DrivAerNet++</b> notchback evaluated by a model trained without any notchbacks. Showing: <b class="car-run"></b>. The car turns slowly on a turntable from a front three-quarter view; drag to take over, and it resumes after a few seconds. All three panels share one camera; in error mode baseline and ours use the same color scale.</p>
 
   <div class="viewer-controls">
     <div class="control-group">
@@ -185,28 +185,34 @@
       <label>3D field</label>
       <div class="seg-btns" id="carViewBtns">
         <button class="active" data-view="surface">Surface pressure Cp</button>
+        <button data-view="planes">Velocity on flow planes</button>
         <button data-view="wake">Wake structure (Cp,t iso-surface)</button>
       </div>
     </div>
     <div class="control-group">
-      <label>Right panel</label>
+      <label>Baseline &amp; ours</label>
       <div class="seg-btns" id="carRightBtns">
-        <button class="active" data-right="pred">Ours · prediction</button>
-        <button data-right="err">Ours · |error|</button>
+        <button data-right="pred">Prediction</button>
+        <button class="active" data-right="err">|Error| · same scale</button>
       </div>
     </div>
   </div>
 
-  <div class="viewer-grid">
+  <div class="viewer-grid viewer-grid-3">
     <div class="viewer-panel">
       <div class="viewer-title">Ground truth <span class="tag-gt">CFD · reference</span></div>
       <div class="viewer-canvas loading" id="car-viewer-gt"></div>
+    </div>
+    <div class="viewer-panel">
+      <div class="viewer-title">Baseline <span class="tag-e1">AB-UPT</span></div>
+      <div class="viewer-canvas loading" id="car-viewer-base"></div>
     </div>
     <div class="viewer-panel">
       <div class="viewer-title">Ours <span class="tag-e3">DA-CA + SVMoE</span></div>
       <div class="viewer-canvas loading" id="car-viewer-ours"></div>
     </div>
   </div>
+  <div class="car-slice-stats" id="car-3d-stats"></div>
   <div class="colorbar" id="car-colorbar"></div>
 
   <h3 class="car-h3">2D slices through the flow</h3>
