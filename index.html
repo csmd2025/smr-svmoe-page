@@ -81,6 +81,10 @@
         <button data-field="vel_mag_error">|Δv| error</button>
       </div>
     </div>
+    <div class="control-group">
+      <label>Baseline</label>
+      <label class="base-toggle"><input type="checkbox" data-section="viewer"> Show baseline</label>
+    </div>
   </div>
 
   <div class="viewer-grid viewer-grid-3">
@@ -89,7 +93,7 @@
       <div class="viewer-canvas" id="viewer-gt"></div>
       <div class="viewer-stats" id="stats-gt"></div>
     </div>
-    <div class="viewer-panel">
+    <div class="viewer-panel baseline">
       <div class="viewer-title">Vanilla AB-UPT <span class="tag-e1">E1 · baseline</span></div>
       <div class="viewer-canvas" id="viewer-e1"></div>
       <div class="viewer-stats" id="stats-e1"></div>
@@ -106,7 +110,7 @@
 </section>
 
 <!-- Z-slice viewer -->
-<section class="section section-alt-dark">
+<section class="section section-alt-dark" id="zslice">
   <h2 style="color:#fff">Z-Slice Drill-down</h2>
   <p class="lead" style="color:#94a3b8">Drag through five Z-slices of the domain to see the spatial structure of the error. Internal-flow regions (near the car underbody and wake) are where SVMoE gains the most.</p>
 
@@ -127,6 +131,10 @@
         </div>
       </div>
     </div>
+    <div class="control-group">
+      <label>Baseline</label>
+      <label class="base-toggle"><input type="checkbox" data-section="zslice"> Show baseline</label>
+    </div>
   </div>
 
   <!-- Side-view position indicator -->
@@ -144,7 +152,7 @@
       <div class="slice-title">Ground truth</div>
       <img id="slice-gt" src="" alt="GT slice">
     </div>
-    <div class="slice-panel">
+    <div class="slice-panel baseline">
       <div class="slice-title">Vanilla AB-UPT</div>
       <img id="slice-e1" src="" alt="E1 pred">
       <div class="slice-sub">|Error|</div>
@@ -156,7 +164,7 @@
       <div class="slice-sub">|Error|</div>
       <img id="slice-e3-err-img" src="" alt="E3 error">
     </div>
-    <div class="slice-panel slice-panel-diff">
+    <div class="slice-panel slice-panel-diff baseline">
       <div class="slice-title">Δ = |err<sub>E1</sub>| − |err<sub>E3</sub>|</div>
       <img id="slice-diff-img" src="" alt="Error difference">
       <div class="slice-diff-legend"><span class="e1-win">E1 better</span><span class="e3-win">SVMoE better</span></div>
@@ -171,7 +179,7 @@
 <div class="section">
   <div class="eyebrow">Application · External aerodynamics</div>
   <h2>Automotive Aerodynamics — DrivAerML &amp; DrivAerNet++</h2>
-  <p class="lead">The same idea on full vehicles, CFD ground truth versus our model (<b>DA-CA + SVMoE</b> on AB-UPT): a held-out <b>DrivAerML</b> test car (in-distribution), and an out-of-distribution <b>DrivAerNet++</b> notchback evaluated by a model trained without any notchbacks. Showing: <b class="car-run"></b>. The car turns slowly on a turntable from a front three-quarter view; drag to take over, and it resumes after a few seconds. All three panels share one camera; in error mode baseline and ours use the same color scale.</p>
+  <p class="lead">The same idea on full vehicles, CFD ground truth versus our model (<b>DA-CA + SVMoE</b> on AB-UPT): a held-out <b>DrivAerML</b> test car (in-distribution), and an out-of-distribution <b>DrivAerNet++</b> notchback evaluated by a model trained without any notchbacks. Showing: <b class="car-run"></b>. The car turns slowly on a turntable from a front three-quarter view; drag to take over, and it resumes after a few seconds. All panels share one camera. Tick <b>Show baseline</b> to add the AB-UPT baseline as a third panel.</p>
 
   <div class="viewer-controls">
     <div class="control-group">
@@ -190,11 +198,8 @@
       </div>
     </div>
     <div class="control-group">
-      <label>Baseline &amp; ours</label>
-      <div class="seg-btns" id="carRightBtns">
-        <button data-right="pred">Prediction</button>
-        <button class="active" data-right="err">|Error| · same scale</button>
-      </div>
+      <label>Baseline</label>
+      <label class="base-toggle"><input type="checkbox" data-section="car"> Show baseline</label>
     </div>
   </div>
 
@@ -203,7 +208,7 @@
       <div class="viewer-title">Ground truth <span class="tag-gt">CFD · reference</span></div>
       <div class="viewer-canvas loading" id="car-viewer-gt"></div>
     </div>
-    <div class="viewer-panel">
+    <div class="viewer-panel baseline">
       <div class="viewer-title">Baseline <span class="tag-e1">AB-UPT</span></div>
       <div class="viewer-canvas loading" id="car-viewer-base"></div>
     </div>
@@ -212,7 +217,7 @@
       <div class="viewer-canvas loading" id="car-viewer-ours"></div>
     </div>
   </div>
-  <div class="car-slice-stats" id="car-3d-stats"></div>
+  <div class="car-slice-stats baseline" id="car-3d-stats"></div>
   <div class="colorbar" id="car-colorbar"></div>
 
   <h3 class="car-h3">2D slices through the flow</h3>
@@ -236,14 +241,10 @@
   <div class="car-plane-label" id="car-plane-label"></div>
   <div class="car-slice-grid">
     <div class="slice-panel"><div class="slice-title">Ground truth (CFD)</div><img id="car-slice-gt" alt="GT slice"></div>
-    <div class="slice-panel"><div class="slice-title">AB-UPT baseline</div><img id="car-slice-base" alt="Baseline slice"></div>
+    <div class="slice-panel baseline"><div class="slice-title">AB-UPT baseline</div><img id="car-slice-base" alt="Baseline slice"></div>
     <div class="slice-panel slice-ours"><div class="slice-title">Ours (DA-CA + SVMoE)</div><img id="car-slice-ours" alt="Ours slice"></div>
-    <div class="slice-panel slice-panel-diff"><div class="slice-title">Δ = |err<sub>baseline</sub>| − |err<sub>ours</sub>|</div><img id="car-slice-delta" alt="Error difference">
-      <div class="slice-diff-legend"><span class="e1-win">baseline better</span><span class="e3-win">ours better</span></div></div>
-    <div class="slice-panel"><div class="slice-title">|Error| baseline</div><img id="car-slice-errb" alt="Baseline error"></div>
-    <div class="slice-panel slice-ours"><div class="slice-title">|Error| ours</div><img id="car-slice-err" alt="Ours error"></div>
   </div>
-  <div class="car-slice-stats" id="car-slice-stats"></div>
+  <div class="car-slice-stats baseline" id="car-slice-stats"></div>
   <div id="car-slice-colorbars"></div>
 
   <h3 class="car-h3">Accuracy on this case (relative L2, lower is better)</h3>

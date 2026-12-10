@@ -223,3 +223,17 @@ footer{padding:32px 24px;text-align:center;border-top:1px solid var(--border);fo
 .slice-ours{border-color:#2563eb;box-shadow:0 0 0 1px #2563eb inset}
 .car-slice-stats{color:#cbd5e1;font-size:13px;margin-top:12px;text-align:center}
 .car-slice-stats b{color:#4ade80}
+
+/* baseline on/off toggle (SMR + car) */
+.control-group label.base-toggle{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid #334155;border-radius:8px;background:#1e293b;color:#e2e8f0;font-size:13px;font-weight:500;cursor:pointer;text-transform:none;letter-spacing:0}
+.base-toggle input{accent-color:var(--accent);width:15px;height:15px;cursor:pointer;margin:0}
+.no-base .baseline{display:none !important}
+.no-base .viewer-grid.viewer-grid-3{grid-template-columns:repeat(2,1fr)}
+@media(max-width:960px){.no-base .viewer-grid.viewer-grid-3{grid-template-columns:1fr}}
+.no-base #car-slice-colorbars .cb-item:nth-child(3){display:none}
+.no-base #car-slice-colorbars{grid-template-columns:repeat(2,1fr)}
+.no-base .slice-grid{grid-template-columns:repeat(2,1fr);max-width:820px;margin-left:auto;margin-right:auto}
+@media(max-width:640px){.no-base .slice-grid{grid-template-columns:1fr}}
+#car-slice-colorbars{grid-template-columns:minmax(0,640px) !important;justify-content:center}
+.no-base .car-slice-grid{grid-template-columns:repeat(2,1fr)}
+@media(max-width:760px){.car-slice-grid{grid-template-columns:1fr}}

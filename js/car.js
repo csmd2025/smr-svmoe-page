@@ -24,7 +24,7 @@
   ];
 
   const DEFAULT_VIEW = { dml: 'planes', dnp: 'surface' }; // where ours vs baseline differs most
-  const state = { ds: 'dml', view: 'planes', right: 'err', plane: 'side', field: 'u' };
+  const state = { ds: 'dml', view: 'planes', right: 'pred', plane: 'side', field: 'u' };
   let meta = null;
   const metas = {};
   const cache = {};
@@ -155,11 +155,8 @@
     cb.innerHTML = html;
     document.getElementById('car-3d-stats').innerHTML = stats;
     const fd = meta.fields[state.field];
-    const pe = meta.planes[state.plane].fields[state.field];
     document.getElementById('car-slice-colorbars').innerHTML =
-      bar(fd.clim, fd.label + ' — ground truth, baseline & ours', COOL_WARM) +
-      bar(pe.eclim, 'Absolute error — same scale for baseline & ours', INFERNO) +
-      bar([-pe.dclim, pe.dclim], 'Δ error (red = ours closer to ground truth)', COOL_WARM);
+      bar(fd.clim, fd.label, COOL_WARM);
   }
 
   function renderSlices() {
@@ -167,15 +164,12 @@
     const B = base();
     document.getElementById('car-slice-gt').src = `${B}slices/${p}_${f}_gt.jpg`;
     document.getElementById('car-slice-ours').src = `${B}slices/${p}_${f}_ours.jpg`;
-    document.getElementById('car-slice-err').src = `${B}slices/${p}_${f}_err_ours.jpg`;
     document.getElementById('car-slice-base').src = `${B}slices/${p}_${f}_base.jpg`;
-    document.getElementById('car-slice-errb').src = `${B}slices/${p}_${f}_err_base.jpg`;
-    document.getElementById('car-slice-delta').src = `${B}slices/${p}_${f}_delta.jpg`;
     document.getElementById('car-plane-label').textContent = meta.planes[p].label.split('  —  ')[0];
     const st = meta.planes[p].fields[f];
     const red = 100 * (st.mean_err_base - st.mean_err_ours) / st.mean_err_base;
     document.getElementById('car-slice-stats').innerHTML =
-      `Mean absolute error on this plane: baseline ${st.mean_err_base.toFixed(3)} → ours <b>${st.mean_err_ours.toFixed(3)}</b> (<b>${red >= 0 ? '−' : '+'}${Math.abs(red).toFixed(1)}%</b>)`;
+      `Mean absolute error on this plane vs CFD: baseline ${st.mean_err_base.toFixed(3)} → ours <b>${st.mean_err_ours.toFixed(3)}</b> (<b>${red >= 0 ? '−' : '+'}${Math.abs(red).toFixed(1)}%</b>)`;
   }
 
   // ---- camera: front 3/4 start + turntable around world Z ----
@@ -290,7 +284,6 @@
 
   async function switchDataset() {
     setActive('carViewBtns', 'view', DEFAULT_VIEW[state.ds]);
-    setActive('carRightBtns', 'right', 'err');
     await loadMeta();
     fillMetrics();
     renderSlices();
@@ -307,7 +300,7 @@
     const qv = (location.search.match(/[?&]view=(surface|planes|wake)/) || [])[1];
     if (qv) setActive('carViewBtns', 'view', qv);
     const qr = (location.search.match(/[?&]right=(pred|err)/) || [])[1];
-    if (qr) setActive('carRightBtns', 'right', qr);
+    if (qr) state.right = qr;
     try {
       await loadMeta();
     } catch (e) {
@@ -320,7 +313,6 @@
     link(vGT, vBase, vOurs);
     wire('carDsBtns', 'ds', switchDataset);
     wire('carViewBtns', 'view', refresh3D);
-    wire('carRightBtns', 'right', refresh3D);
     wire('carPlaneBtns', 'plane', async () => { renderSlices(); renderBars(); });
     wire('carFieldBtns', 'field', async () => { renderSlices(); renderBars(); });
     fillMetrics();
@@ -332,3 +324,18 @@
     if (!/[?&]noturn/.test(location.search)) turntable();
   });
 })();
+
+// "Show baseline" checkboxes (SMR viewer and car section): hide every .baseline element in that section.
+window.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.base-toggle input').forEach((cb) => {
+    const sec = document.getElementById(cb.dataset.section);
+    if (!sec) return;
+    const apply = () => {
+      sec.classList.toggle('no-base', !cb.checked);
+      window.dispatchEvent(new Event('resize'));
+    };
+    cb.addEventListener('change', apply);
+    if (new RegExp('[?&]nobase').test(location.search)) cb.checked = false;
+    apply();
+  });
+});
