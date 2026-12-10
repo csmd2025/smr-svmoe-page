@@ -119,14 +119,14 @@
     return stops.map(([t, r, g, b]) =>
       `rgb(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)}) ${(t * 100).toFixed(1)}%`).join(', ');
   }
-  function bar(range, label, stops) {
+  function bar(range, label, stops, cls = '') {
     const [lo, hi] = range;
     const ticks = [];
     for (let i = 0; i <= 6; i++) {
       const t = i / 6;
       ticks.push(`<span style="left:${(t * 100).toFixed(2)}%">${(lo + t * (hi - lo)).toFixed(2)}</span>`);
     }
-    return `<div class="cb-item"><div class="cb-bar" style="background:linear-gradient(90deg, ${stopsCSS(stops)})"></div>
+    return `<div class="cb-item ${cls}"><div class="cb-bar" style="background:linear-gradient(90deg, ${stopsCSS(stops)})"></div>
       <div class="cb-ticks">${ticks.join('')}</div><div class="cb-label">${label}</div></div>`;
   }
 
@@ -155,16 +155,24 @@
     cb.innerHTML = html;
     document.getElementById('car-3d-stats').innerHTML = stats;
     const fd = meta.fields[state.field];
-    document.getElementById('car-slice-colorbars').innerHTML =
-      bar(fd.clim, fd.label, COOL_WARM);
+    const pe = meta.planes[state.plane].fields[state.field];
+    document.getElementById('car-slice-colorbars').innerHTML = bar(fd.clim, fd.label, COOL_WARM) + (err
+      ? bar(pe.eclim, 'Absolute error vs CFD (same scale for every model)', INFERNO) +
+        bar([-pe.dclim, pe.dclim], 'Δ error (red = ours closer to CFD)', COOL_WARM, 'baseline')
+      : '');
   }
 
   function renderSlices() {
     const p = state.plane, f = state.field;
     const B = base();
     document.getElementById('car-slice-gt').src = `${B}slices/${p}_${f}_gt.jpg`;
-    document.getElementById('car-slice-ours').src = `${B}slices/${p}_${f}_ours.jpg`;
-    document.getElementById('car-slice-base').src = `${B}slices/${p}_${f}_base.jpg`;
+    const err = state.right === 'err';
+    document.getElementById('car-slice-ours').src = `${B}slices/${p}_${f}_${err ? 'err_ours' : 'ours'}.jpg`;
+    document.getElementById('car-slice-delta').src = `${B}slices/${p}_${f}_delta.jpg`;
+    document.getElementById('car-slice-ours-title').textContent = `Ours (DA-CA + SVMoE)${err ? ' · |error|' : ''}`;
+    document.getElementById('car-slice-base-title').textContent = `AB-UPT baseline${err ? ' · |error|' : ''}`;
+    document.getElementById('car').classList.toggle('err-mode', err);
+    document.getElementById('car-slice-base').src = `${B}slices/${p}_${f}_${err ? 'err_base' : 'base'}.jpg`;
     document.getElementById('car-plane-label').textContent = meta.planes[p].label.split('  —  ')[0].replace('y = +0.00 m', 'y = 0 (centerline)');
     const st = meta.planes[p].fields[f];
     const red = 100 * (st.mean_err_base - st.mean_err_ours) / st.mean_err_base;
@@ -300,7 +308,7 @@
     const qv = (location.search.match(/[?&]view=(surface|planes|wake)/) || [])[1];
     if (qv) setActive('carViewBtns', 'view', qv);
     const qr = (location.search.match(/[?&]right=(pred|err)/) || [])[1];
-    if (qr) state.right = qr;
+    if (qr) setActive('carRightBtns', 'right', qr);
     try {
       await loadMeta();
     } catch (e) {
@@ -313,6 +321,7 @@
     link(vGT, vBase, vOurs);
     wire('carDsBtns', 'ds', switchDataset);
     wire('carViewBtns', 'view', refresh3D);
+    wire('carRightBtns', 'right', async () => { renderSlices(); await refresh3D(); });
     wire('carPlaneBtns', 'plane', async () => { renderSlices(); renderBars(); });
     wire('carFieldBtns', 'field', async () => { renderSlices(); renderBars(); });
     fillMetrics();
@@ -336,6 +345,7 @@ window.addEventListener('DOMContentLoaded', () => {
     };
     cb.addEventListener('change', apply);
     if (new RegExp('[?&]nobase').test(location.search)) cb.checked = false;
+    if (new RegExp('[?&]base(&|$)').test(location.search)) cb.checked = true;
     apply();
   });
 });

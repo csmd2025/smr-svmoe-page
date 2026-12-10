@@ -198,6 +198,13 @@
       </div>
     </div>
     <div class="control-group">
+      <label>Field</label>
+      <div class="seg-btns" id="carRightBtns">
+        <button class="active" data-right="pred">Prediction</button>
+        <button data-right="err">|Error|</button>
+      </div>
+    </div>
+    <div class="control-group">
       <label>Baseline</label>
       <label class="base-toggle"><input type="checkbox" data-section="car"> Show baseline</label>
     </div>
@@ -241,8 +248,10 @@
   <div class="car-plane-label" id="car-plane-label"></div>
   <div class="car-slice-grid">
     <div class="slice-panel"><div class="slice-title">Ground truth (CFD)</div><img id="car-slice-gt" alt="GT slice"></div>
-    <div class="slice-panel baseline"><div class="slice-title">AB-UPT baseline</div><img id="car-slice-base" alt="Baseline slice"></div>
-    <div class="slice-panel slice-ours"><div class="slice-title">Ours (DA-CA + SVMoE)</div><img id="car-slice-ours" alt="Ours slice"></div>
+    <div class="slice-panel baseline"><div class="slice-title" id="car-slice-base-title">AB-UPT baseline</div><img id="car-slice-base" alt="Baseline slice"></div>
+    <div class="slice-panel slice-ours"><div class="slice-title" id="car-slice-ours-title">Ours (DA-CA + SVMoE)</div><img id="car-slice-ours" alt="Ours slice"></div>
+    <div class="slice-panel slice-panel-diff baseline err-only"><div class="slice-title">Δ = |err<sub>baseline</sub>| − |err<sub>ours</sub>|</div><img id="car-slice-delta" alt="Error difference">
+      <div class="slice-diff-legend"><span class="e1-win">baseline better</span><span class="e3-win">ours better</span></div></div>
   </div>
   <div class="car-slice-stats baseline" id="car-slice-stats"></div>
   <div id="car-slice-colorbars"></div>
