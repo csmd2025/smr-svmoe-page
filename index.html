@@ -31,6 +31,7 @@
   <div class="venue">Internal report — HYU internal-flow dataset</div>
   <div class="btn-row">
     <a class="btn btn-primary" href="#viewer">Interactive Viewer</a>
+    <a class="btn" href="#car">Automotive</a>
     <a class="btn" href="#method">Method</a>
     <a class="btn" href="#results">Results</a>
   </div>
@@ -63,7 +64,7 @@
 <section class="demo-section" id="viewer">
 <div class="section">
   <h2>Interactive 3D Comparison</h2>
-  <p class="lead">Rotate the geometry to inspect velocity-magnitude error on the volume points around the car. Left = Vanilla AB-UPT, Right = SVMoE. Toggle between <b>ID (run 10)</b> and <b>OOD (run 4)</b> to see how SVMoE consistently reduces error in dynamically active regions.</p>
+  <p class="lead">Rotate the geometry to inspect velocity-magnitude error on the volume points around the car. Left = CFD ground truth, middle = Vanilla AB-UPT, right = SVMoE AB-UPT. Toggle between <b>ID (run 10)</b> and <b>OOD (run 4)</b>, and switch the two model panels between their prediction and their error against the ground truth.</p>
 
   <div class="viewer-controls">
     <div class="control-group">
@@ -76,14 +77,18 @@
     <div class="control-group">
       <label>Field</label>
       <div class="seg-btns" id="fieldBtns">
-        <button class="active" data-field="vel_mag_error">|Δv| error</button>
-        <button data-field="vel_mag_pred">Prediction</button>
-        <button data-field="vel_mag_gt">Ground truth</button>
+        <button class="active" data-field="vel_mag_pred">Prediction</button>
+        <button data-field="vel_mag_error">|Δv| error</button>
       </div>
     </div>
   </div>
 
-  <div class="viewer-grid">
+  <div class="viewer-grid viewer-grid-3">
+    <div class="viewer-panel">
+      <div class="viewer-title">Ground truth <span class="tag-gt">CFD · reference</span></div>
+      <div class="viewer-canvas" id="viewer-gt"></div>
+      <div class="viewer-stats" id="stats-gt"></div>
+    </div>
     <div class="viewer-panel">
       <div class="viewer-title">Vanilla AB-UPT <span class="tag-e1">E1 · baseline</span></div>
       <div class="viewer-canvas" id="viewer-e1"></div>
@@ -159,6 +164,94 @@
   </div>
 
   <div id="slice-colorbars"></div>
+</section>
+
+<!-- ===================== Automotive (DrivAerML) — PREVIEW ===================== -->
+<section class="demo-section car-section" id="car">
+<div class="section">
+  <div class="eyebrow">Application · External aerodynamics</div>
+  <h2>Automotive Aerodynamics — DrivAerML &amp; DrivAerNet++</h2>
+  <p class="lead">The same idea on full vehicles, CFD ground truth versus our model (<b>DA-CA + SVMoE</b> on AB-UPT): a held-out <b>DrivAerML</b> test car (in-distribution), and an out-of-distribution <b>DrivAerNet++</b> notchback evaluated by a model trained without any notchbacks. Showing: <b class="car-run"></b>. The car turns slowly on a turntable from a front three-quarter view; drag to take over, and it resumes after a few seconds. Both panels share one camera.</p>
+
+  <div class="viewer-controls">
+    <div class="control-group">
+      <label>Dataset</label>
+      <div class="seg-btns" id="carDsBtns">
+        <button class="active" data-ds="dml">DrivAerML · ID</button>
+        <button data-ds="dnp">DrivAerNet++ · OOD</button>
+      </div>
+    </div>
+    <div class="control-group">
+      <label>3D field</label>
+      <div class="seg-btns" id="carViewBtns">
+        <button class="active" data-view="surface">Surface pressure Cp</button>
+        <button data-view="wake">Wake structure (Cp,t iso-surface)</button>
+      </div>
+    </div>
+    <div class="control-group">
+      <label>Right panel</label>
+      <div class="seg-btns" id="carRightBtns">
+        <button class="active" data-right="pred">Ours · prediction</button>
+        <button data-right="err">Ours · |error|</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="viewer-grid">
+    <div class="viewer-panel">
+      <div class="viewer-title">Ground truth <span class="tag-gt">CFD · reference</span></div>
+      <div class="viewer-canvas loading" id="car-viewer-gt"></div>
+    </div>
+    <div class="viewer-panel">
+      <div class="viewer-title">Ours <span class="tag-e3">DA-CA + SVMoE</span></div>
+      <div class="viewer-canvas loading" id="car-viewer-ours"></div>
+    </div>
+  </div>
+  <div class="colorbar" id="car-colorbar"></div>
+
+  <h3 class="car-h3">2D slices through the flow</h3>
+  <div class="viewer-controls">
+    <div class="control-group">
+      <label>Plane</label>
+      <div class="seg-btns" id="carPlaneBtns">
+        <button class="active" data-plane="side">Side view</button>
+        <button data-plane="top">Top view (horizontal)</button>
+        <button data-plane="wake">Wake cross-section</button>
+      </div>
+    </div>
+    <div class="control-group">
+      <label>Field</label>
+      <div class="seg-btns" id="carFieldBtns">
+        <button class="active" data-field="u">Velocity |U|</button>
+        <button data-field="cp">Pressure Cp</button>
+      </div>
+    </div>
+  </div>
+  <div class="car-plane-label" id="car-plane-label"></div>
+  <div class="car-slice-grid">
+    <div class="slice-panel"><div class="slice-title">Ground truth (CFD)</div><img id="car-slice-gt" alt="GT slice"></div>
+    <div class="slice-panel"><div class="slice-title">AB-UPT baseline</div><img id="car-slice-base" alt="Baseline slice"></div>
+    <div class="slice-panel slice-ours"><div class="slice-title">Ours (DA-CA + SVMoE)</div><img id="car-slice-ours" alt="Ours slice"></div>
+    <div class="slice-panel slice-panel-diff"><div class="slice-title">Δ = |err<sub>baseline</sub>| − |err<sub>ours</sub>|</div><img id="car-slice-delta" alt="Error difference">
+      <div class="slice-diff-legend"><span class="e1-win">baseline better</span><span class="e3-win">ours better</span></div></div>
+    <div class="slice-panel"><div class="slice-title">|Error| baseline</div><img id="car-slice-errb" alt="Baseline error"></div>
+    <div class="slice-panel slice-ours"><div class="slice-title">|Error| ours</div><img id="car-slice-err" alt="Ours error"></div>
+  </div>
+  <div class="car-slice-stats" id="car-slice-stats"></div>
+  <div id="car-slice-colorbars"></div>
+
+  <h3 class="car-h3">Accuracy on this case (relative L2, lower is better)</h3>
+  <table class="car-table">
+    <thead><tr><th>Field</th><th>AB-UPT baseline</th><th>Ours</th><th>Change</th></tr></thead>
+    <tbody id="car-metrics"></tbody>
+  </table>
+  <p class="car-note">Inference on <span class="car-run"></span> with a fixed sampling seed; showcase case selected from the test set.</p>
+
+  <figure class="paper-fig car-fig">
+    <img id="car-thesis-img" src="data/car/thesis_field_comparison.jpg" alt="Field comparison from the thesis">
+    <figcaption id="car-thesis-cap">Field comparison on DrivAerML (from the thesis defense): surface pressure, wall shear stress, and centre-plane pressure / velocity for ground truth, baseline, and ours, with absolute-error maps.</figcaption>
+  </figure>
+</div>
 </section>
 
 <!-- Method -->
@@ -273,6 +366,7 @@
 <script src="https://unpkg.com/vtk.js@32.0.0/vtk.js"></script>
 <script src="js/inference.js"></script>
 <script src="js/viewer.js"></script>
+<script src="js/car.js"></script>
 <script src="js/slices.js"></script>
 </body>
 </html>

@@ -1,0 +1,157 @@
+{
+ "run": 222,
+ "label": "DrivAerML run 222 (ID)",
+ "stl": "/mnt/storage/DrivAerML/data/data/run_222/drivaer_222.stl",
+ "u_inf": 38.39376449584961,
+ "metrics": {
+  "surface_cp_rel_l2": {
+   "ours": 0.09000341981405485,
+   "base": 0.09418600144710854
+  },
+  "surface_wss_rel_l2": {
+   "ours": 0.16207011693666493,
+   "base": 0.1710876957798057
+  },
+  "volume_u_rel_l2": {
+   "ours": 0.11183657408666021,
+   "base": 0.12670085003142253
+  },
+  "volume_cp_rel_l2": {
+   "ours": 0.0786162876871641,
+   "base": 0.09169884277999828
+  }
+ },
+ "wake_counts": {
+  "gt": 138144,
+  "ours": 137886,
+  "base": 155350
+ },
+ "fields": {
+  "u": {
+   "label": "|U| velocity magnitude [m/s]",
+   "clim": [
+    0,
+    44.15282917022705
+   ],
+   "eclim": [
+    0,
+    5.759064674377441
+   ]
+  },
+  "cp": {
+   "label": "Pressure coefficient Cp",
+   "clim": [
+    -1.5,
+    1.0
+   ],
+   "eclim": [
+    0,
+    0.15
+   ]
+  }
+ },
+ "surface_clim": [
+  -1.2,
+  1.0
+ ],
+ "surface_eclim": [
+  0,
+  0.15
+ ],
+ "pressure_scale": 1.0,
+ "wake_clim": [
+  0.0,
+  30.715011596679688
+ ],
+ "wake_iso_cpt": 0.0,
+ "planes": {
+  "side": {
+   "label": "Side \u00b7 y = -0.50 m  \u2014  ours vs baseline velocity error -12.4% on this plane",
+   "val": -0.5,
+   "n_points": 186960,
+   "aspect": 0.2564042806625366,
+   "fields": {
+    "u": {
+     "eclim": [
+      0.0,
+      2.866864894427104
+     ],
+     "dclim": 1.4289911930950343,
+     "ours_better_frac": 0.610179778229775,
+     "mean_err_base": 0.8506805280281121,
+     "mean_err_ours": 0.7345867085604199
+    },
+    "cp": {
+     "eclim": [
+      0.0,
+      0.024656876600959773
+     ],
+     "dclim": 0.01346623110638175,
+     "ours_better_frac": 0.7611513898913019,
+     "mean_err_base": 0.009682331132759068,
+     "mean_err_ours": 0.006816492182654654
+    }
+   }
+  },
+  "top": {
+   "label": "Top \u00b7 z = -0.27 m  \u2014  ours vs baseline velocity error -13.4% on this plane",
+   "val": -0.2675463676452637,
+   "n_points": 790787,
+   "aspect": 0.3810792565345764,
+   "fields": {
+    "u": {
+     "eclim": [
+      0.0,
+      2.0802047810663997
+     ],
+     "dclim": 1.3266271882038907,
+     "ours_better_frac": 0.5775166722173034,
+     "mean_err_base": 0.855188410315784,
+     "mean_err_ours": 0.780673918015299
+    },
+    "cp": {
+     "eclim": [
+      0.0,
+      0.03449379837068449
+     ],
+     "dclim": 0.01640946496611904,
+     "ours_better_frac": 0.621713278476797,
+     "mean_err_base": 0.01070046731283372,
+     "mean_err_ours": 0.008583459818887982
+    }
+   }
+  },
+  "wake": {
+   "label": "Wake \u00b7 x = +3.97 m  \u2014  ours vs baseline velocity error -1.0% on this plane",
+   "val": 3.966058349609375,
+   "n_points": 41263,
+   "aspect": 0.599534809589386,
+   "fields": {
+    "u": {
+     "eclim": [
+      0.0,
+      3.084544077046141
+     ],
+     "dclim": 1.522766780244997,
+     "ours_better_frac": 0.6675744934445769,
+     "mean_err_base": 0.9129476299633381,
+     "mean_err_ours": 0.7946215316600241
+    },
+    "cp": {
+     "eclim": [
+      0.0,
+      0.014541997986939463
+     ],
+     "dclim": 0.009752898888490374,
+     "ours_better_frac": 0.2693844713093819,
+     "mean_err_base": 0.004937727931072187,
+     "mean_err_ours": 0.00712242200724664
+    }
+   }
+  }
+ },
+ "checkpoints": {
+  "ours": "/mnt/storage/sanghyeon-kim/paperwork/experiments/R_rev50/rev50_daca_svmoe/best_model_epoch1000.pth",
+  "base": "/mnt/storage/sanghyeon-kim/paperwork/experiments/R_rev50/rev50_baseline/best_model_epoch1000.pth"
+ }
+}

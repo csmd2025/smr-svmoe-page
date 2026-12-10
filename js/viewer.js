@@ -1,4 +1,4 @@
-// Interactive 3D viewer for E1 vs E3 volume point clouds.
+// Interactive 3D viewer: CFD ground truth | Vanilla AB-UPT (E1) | SVMoE (E3) volume point clouds.
 // Uses vtkGenericRenderWindow so each viewer owns its own canvas, renderer,
 // and interactor cleanly — fixes the "second viewer doesn't render" issue.
 
@@ -137,8 +137,8 @@ async function loadVtp(ctx, source, fieldName) {
   }
 }
 
-const state = { case: 'id', field: 'vel_mag_error' };
-let viewerE1, viewerE3;
+const state = { case: 'id', field: 'vel_mag_pred' };
+let viewerGT, viewerE1, viewerE3;
 
 function resolveSource(caseKey, modelKey) {
   // Standalone build injects window.__VTP_DATA__ and viewer.js resolves to b64.
@@ -150,8 +150,11 @@ function resolveSource(caseKey, modelKey) {
 }
 
 async function refresh() {
-  if (!viewerE1 || !viewerE3) return;
+  if (!viewerGT || !viewerE1 || !viewerE3) return;
   await Promise.all([
+    // Left = CFD ground truth (E1/E3 files hold identical points and GT values);
+    // middle = Vanilla AB-UPT, right = SVMoE (prediction or error).
+    loadVtp(viewerGT, resolveSource(state.case, 'e3'), 'vel_mag_gt'),
     loadVtp(viewerE1, resolveSource(state.case, 'e1'), state.field),
     loadVtp(viewerE3, resolveSource(state.case, 'e3'), state.field),
   ]);
@@ -159,16 +162,11 @@ async function refresh() {
   renderColorbar();
 }
 
-function renderColorbar() {
-  const cb = document.getElementById('colorbar');
-  if (!cb) return;
-  const [lo, hi] = FIELD_RANGES[state.field] || [0, 1];
-  const label = FIELD_LABELS[state.field] || state.field;
-
+function colorbarHTML(range, label) {
+  const [lo, hi] = range;
   const gradient = COLOR_STOPS
     .map(([t, r, g, b]) => `rgb(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)}) ${(t * 100).toFixed(1)}%`)
     .join(', ');
-
   const nTicks = 8;
   const ticks = [];
   for (let i = 0; i <= nTicks; i++) {
@@ -176,15 +174,27 @@ function renderColorbar() {
     const v = lo + t * (hi - lo);
     ticks.push(`<span style="left:${(t * 100).toFixed(2)}%">${v.toFixed(2)}</span>`);
   }
-
-  cb.innerHTML = `
+  return `<div class="cb-item">
     <div class="cb-bar" style="background:linear-gradient(90deg, ${gradient})"></div>
     <div class="cb-ticks">${ticks.join('')}</div>
     <div class="cb-label">${label}</div>
-  `;
+  </div>`;
+}
+
+function renderColorbar() {
+  const cb = document.getElementById('colorbar');
+  if (!cb) return;
+  // GT and SVMoE prediction share one velocity scale; the error view adds its own bar.
+  let html = colorbarHTML(FIELD_RANGES.vel_mag_gt, 'Velocity magnitude (ground truth & predictions)');
+  if (state.field === 'vel_mag_error') {
+    html += colorbarHTML(FIELD_RANGES.vel_mag_error, '|Δv| error vs. ground truth (Vanilla & SVMoE panels)');
+  }
+  cb.classList.toggle('cb-two', state.field === 'vel_mag_error');
+  cb.innerHTML = html;
 }
 
 function updateStats() {
+  const statsGT = document.getElementById('stats-gt');
   const statsE1 = document.getElementById('stats-e1');
   const statsE3 = document.getElementById('stats-e3');
   const compute = (pd, name) => {
@@ -197,6 +207,7 @@ function updateStats() {
     return { min: lo, max: hi, mean: sum / data.length };
   };
   const fmt = (s) => s ? `min ${s.min.toFixed(3)} · mean ${s.mean.toFixed(3)} · max ${s.max.toFixed(3)}` : '—';
+  if (statsGT) statsGT.textContent = fmt(compute(viewerGT?.currentPolydata, 'vel_mag_gt'));
   if (statsE1) statsE1.textContent = fmt(compute(viewerE1?.currentPolydata, state.field));
   if (statsE3) statsE3.textContent = fmt(compute(viewerE3?.currentPolydata, state.field));
 }
@@ -235,20 +246,15 @@ function syncCameraFromTo(srcCam, dst) {
   dst.renderWindow.render();
 }
 
-function linkCameras(a, b) {
-  const camA = a.renderer.getActiveCamera();
-  const camB = b.renderer.getActiveCamera();
-  camA.onModified(() => {
-    if (isSyncing) return;
-    isSyncing = true;
-    syncCameraFromTo(camA, b);
-    isSyncing = false;
-  });
-  camB.onModified(() => {
-    if (isSyncing) return;
-    isSyncing = true;
-    syncCameraFromTo(camB, a);
-    isSyncing = false;
+function linkCameras(viewers) {
+  viewers.forEach((src) => {
+    const cam = src.renderer.getActiveCamera();
+    cam.onModified(() => {
+      if (isSyncing) return;
+      isSyncing = true;
+      viewers.forEach((dst) => { if (dst !== src) syncCameraFromTo(cam, dst); });
+      isSyncing = false;
+    });
   });
 }
 
@@ -361,24 +367,26 @@ window.addEventListener('DOMContentLoaded', async () => {
     );
     return;
   }
+  viewerGT = buildViewer('viewer-gt');
   viewerE1 = buildViewer('viewer-e1');
   viewerE3 = buildViewer('viewer-e3');
-  if (viewerE1 && viewerE3) linkCameras(viewerE1, viewerE3);
+  const all = [viewerGT, viewerE1, viewerE3];
+  if (all.every(Boolean)) linkCameras(all);
   // onBefore: restore the captured first-load camera pose so that loadVtp's
   // subsequent resetCamera() refits the new (ID/OOD) data along the original
   // view direction. onChange just animates — focalPoint/position are already
   // correctly set for the new data by then.
   const restoreInitialView = () => {
-    if (initialCamState && viewerE1) restoreCamState(viewerE1, initialCamState);
+    if (initialCamState && viewerGT) restoreCamState(viewerGT, initialCamState);
   };
   const replayIntro = () => {
-    if (viewerE1 && viewerE3) startAutoRotation([viewerE1, viewerE3]);
+    if (all.every(Boolean)) startAutoRotation(all);
   };
   wireButtons('caseBtns', 'case', replayIntro, restoreInitialView);
   wireButtons('fieldBtns', 'field');
   await refresh();
-  if (viewerE1 && viewerE3) {
-    initialCamState = captureCamState(viewerE1);
-    startAutoRotation([viewerE1, viewerE3]);
+  if (all.every(Boolean)) {
+    initialCamState = captureCamState(viewerGT);
+    startAutoRotation(all);
   }
 });
